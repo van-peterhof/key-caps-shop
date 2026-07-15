@@ -3,5 +3,10 @@ export interface Product {
   name: string;
   description: string;
   price: number;
-  imageUrl: string;
+  category: string;
+  profile: string;
+  material: string;
+  palette: string;
+  keys: string[];
+  badge?: string;
 }
