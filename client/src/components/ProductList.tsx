@@ -1,8 +1,8 @@
-import type { Product } from '../types/product';
+import type { ProductSummary } from '../types/product';
 
 interface ProductListProps {
-  products: Product[];
-  onProductClick: (product: Product) => void;
+  products: ProductSummary[];
+  onProductClick: (product: ProductSummary) => void;
 }
 
 export function ProductList({ products, onProductClick }: ProductListProps) {

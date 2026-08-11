@@ -1,15 +1,38 @@
-import { useMemo, useState } from 'react';
-import type { Product } from '../types/product';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchProducts } from '../api/products';
+import type { ProductSummary } from '../types/product';
 import { SearchBar } from '../components/SearchBar';
 import { ProductList } from '../components/ProductList';
 import { ProductCard } from '../components/ProductCard';
-import { products } from '../data/products';
 
 export function CatalogPage() {
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [products, setProducts] = useState<ProductSummary[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<ProductSummary | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const categories = ['All', 'Full set', 'Alpha kit', 'Accent kit'];
+
+  useEffect(() => {
+    let active = true;
+
+    fetchProducts()
+      .then((result) => {
+        if (active) setProducts(result);
+      })
+      .catch(() => {
+        if (active) setError('Failed to load products');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filteredProducts = useMemo(
     () =>
       products.filter((product) => {
@@ -17,8 +40,9 @@ export function CatalogPage() {
         const searchText = `${product.name} ${product.description} ${product.category}`.toLowerCase();
         return matchesCategory && searchText.includes(query.toLowerCase());
       }),
-    [category, query],
+    [category, products, query],
   );
+  const featuredProduct = products[0];
 
   return (
     <>
@@ -43,20 +67,26 @@ export function CatalogPage() {
             </a>
           </div>
         </div>
-        <div className="hero-feature palette-signal">
+        <div className={`hero-feature palette-${featuredProduct?.palette ?? 'signal'}`}>
           <div className="feature-topline">
             <span>New release / 001</span>
-            <span>Signal No. 03</span>
+            <span>{featuredProduct?.name ?? 'Loading...'}</span>
           </div>
           <div className="key-scene key-scene-large" aria-hidden="true">
-            <span className="key key-one">ESC</span>
-            <span className="key key-two">03</span>
-            <span className="key key-three">K</span>
-            <span className="key key-four">↵</span>
+            {(featuredProduct?.keys ?? ['ESC', '03', 'K', '↵']).map((key, index) => (
+              <span className={`key key-${index + 1}`} key={`${key}-${index}`}>
+                {key}
+              </span>
+            ))}
           </div>
-          <button className="feature-button" type="button" onClick={() => setSelectedProduct(products[0])}>
+          <button
+            className="feature-button"
+            type="button"
+            onClick={() => setSelectedProduct(featuredProduct)}
+            disabled={!featuredProduct}
+          >
             <span>View release</span>
-            <span>€118</span>
+            <span>{featuredProduct ? `€${featuredProduct.price}` : '—'}</span>
           </button>
         </div>
       </section>
@@ -97,7 +127,13 @@ export function CatalogPage() {
           </div>
           <SearchBar value={query} onChange={setQuery} />
         </div>
-        <ProductList products={filteredProducts} onProductClick={setSelectedProduct} />
+        {loading ? (
+          <div className="empty-state"><p>Loading products...</p></div>
+        ) : error ? (
+          <div className="empty-state"><p>{error}</p></div>
+        ) : (
+          <ProductList products={filteredProducts} onProductClick={setSelectedProduct} />
+        )}
       </section>
 
       {selectedProduct && (
